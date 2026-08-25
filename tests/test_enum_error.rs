@@ -31,7 +31,7 @@ level: warnn
     let error = validation_result.expect_err("expected enum error");
     let error_text = error.to_string();
     assert!(
-        error_text.contains("^ unknown variant `warnn`"),
+        error_text.contains("2 | level: warnn\n  |        ^\nunknown variant `warnn`"),
         "expected error snippet to include invalid value: {error_text}"
     );
 }

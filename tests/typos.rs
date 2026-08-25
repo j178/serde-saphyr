@@ -37,7 +37,7 @@ packages:
         "unexpected error output:\n{rendered}"
     );
     assert!(
-        rendered.contains("--> <input>:8:4"),
+        rendered.contains("YAML parse error at line 8, column 4"),
         "unexpected error output:\n{rendered}"
     );
 }

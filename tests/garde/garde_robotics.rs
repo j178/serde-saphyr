@@ -99,9 +99,13 @@ dof: 6
             panic!("Validation must fail - a1 is nan")
         }
         Err(err) => {
-            assert!(err.to_string().contains(
-                "^ validation error: must be finite for `opw_kinematics_geometric_parameters.a1`"),
-                    "Expected substring not found: {}", err);
+            assert!(
+                err.to_string().contains(
+                    "validation error: must be finite for `opw_kinematics_geometric_parameters.a1`"
+                ),
+                "Expected substring not found: {}",
+                err
+            );
         }
     }
 }
@@ -133,7 +137,7 @@ dof: 6    "#;
         }
         Err(err) => {
             assert!(err.to_string().contains(
-                "^ validation error: must be -1 or 1 for `opw_kinematics_joint_sign_corrections[2]`"),
+                "validation error: must be -1 or 1 for `opw_kinematics_joint_sign_corrections[2]`"),
                     "Expected substring not found: {}", err);
         }
     }

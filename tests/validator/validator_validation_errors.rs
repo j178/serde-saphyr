@@ -102,7 +102,7 @@ fn from_str_with_options_validate_runs_validator_validation() {
         "expected path `a` in output, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 1 column 4"),
+        rendered.contains("line 1, column 4"),
         "expected location in output, got: {rendered}"
     );
 }
@@ -170,7 +170,7 @@ fn serde_rename() {
         "expected resolved leaf name `myField` in output, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 1 column 10"),
+        rendered.contains("line 1, column 10"),
         "expected location for renamed field, got: {rendered}"
     );
 }
@@ -193,11 +193,11 @@ fn from_multiple_with_options_validate_returns_all_validation_errors() {
 
     let rendered = err.to_string();
     assert!(
-        rendered.contains("line 1 column 4"),
+        rendered.contains("line 1, column 4"),
         "expected first document error location, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 3 column 4"),
+        rendered.contains("line 3, column 4"),
         "expected second document error location, got: {rendered}"
     );
 }
@@ -223,7 +223,7 @@ fn reader_validation_root_snapshot_out_of_range_has_no_incorrect_snippet() {
         "expected validation message, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 9001 column 4"),
+        rendered.contains("line 9001, column 4"),
         "expected location, got: {rendered}"
     );
     assert!(
@@ -231,7 +231,7 @@ fn reader_validation_root_snapshot_out_of_range_has_no_incorrect_snippet() {
         "expected either a correct high-line snippet or no snippet, got: {rendered}"
     );
     assert!(
-        !rendered.contains("<input>:1:"),
+        !rendered.contains("YAML parse error at line 1,"),
         "expected no incorrect line-1 snippet rendering, got: {rendered}"
     );
 }
@@ -262,12 +262,8 @@ fn read_with_options_validate_validates_each_document_in_iterator() {
         "expected validation message, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 3 column 4"),
+        rendered.contains("line 3, column 4"),
         "expected second-doc location, got: {rendered}"
-    );
-    assert!(
-        rendered.contains(":3:4"),
-        "expected reader snippet location, got: {rendered}"
     );
     assert!(
         rendered.contains("3 | a: \"\""),
@@ -389,7 +385,7 @@ fn validator_multidoc_validation_in_included_file_renders_included_snippet() {
 
     let rendered = err.to_string();
     assert!(
-        rendered.contains("--> (defined):1:8"),
+        rendered.contains("YAML parse error at line 1, column 8 in (defined)"),
         "expected included file content as primary snippet, got: {rendered}"
     );
     assert!(
@@ -397,7 +393,7 @@ fn validator_multidoc_validation_in_included_file_renders_included_snippet() {
         "expected included content in snippet, got: {rendered}"
     );
     assert!(
-        rendered.contains("--> <input>:4:13"),
+        rendered.contains("YAML source at line 4, column 13"),
         "expected second document include-site snippet, got: {rendered}"
     );
 }

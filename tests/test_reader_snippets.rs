@@ -148,7 +148,7 @@ items:
     let err = result.unwrap_err();
     let err_str = err.to_string();
 
-    // Should show context lines around the error
+    // Should show the problematic line.
     assert!(
         err_str.contains("unclosed") || err_str.contains("third"),
         "Error should show the problematic line: {}",
@@ -226,7 +226,7 @@ fn reader_root_snippet_uses_snapshot_start_line() {
         "unexpected diagnostic: {err_str}"
     );
     assert!(
-        !err_str.contains("--> <input>:1:"),
+        !err_str.contains("YAML parse error at line 1,"),
         "snapshot-backed root snippet should not reset to line 1: {err_str}"
     );
 }

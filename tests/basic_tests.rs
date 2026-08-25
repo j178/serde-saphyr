@@ -206,7 +206,7 @@ plain
 
         let rendered = err.to_string();
         assert!(
-            rendered.contains("--> <input>:1:1"),
+            rendered.contains("YAML parse error at line 1, column 1"),
             "expected snippet location, got: {rendered}"
         );
         assert!(
