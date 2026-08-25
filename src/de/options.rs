@@ -167,6 +167,13 @@ pub struct Options {
     #[cfg_attr(feature = "serde_derived_types", serde(skip))]
     pub budget_report_cb: Option<BudgetReportCallback>,
 
+    /// Optional validator invoked for every explicit YAML tag before deserialization.
+    ///
+    /// Returning an error rejects the tagged node at the tag's source location. The default is
+    /// `None`, which preserves the usual tag handling performed by the target Serde type.
+    #[cfg_attr(feature = "serde_derived_types", serde(skip))]
+    pub tag_validator: Option<TagValidator>,
+
     /// Whether the parser emits comment events for deserialization.
     ///
     /// The default is `true`. When this is `false`, comments are still recognized and validated
@@ -292,6 +299,11 @@ pub type IncludeResolverCallback = Rc<
 pub type BudgetReportCallback =
     Rc<std::cell::RefCell<dyn FnMut(crate::budget::BudgetReport) + 'static>>;
 
+/// Validates an explicit YAML tag before its node is deserialized.
+///
+/// Returning `Err` rejects the node and uses the returned string as the error message.
+pub type TagValidator = fn(&granit_parser::Tag) -> Result<(), String>;
+
 impl Options {
     pub(crate) fn parser_options(&self) -> granit_parser::Options {
         let default_budget = Budget::default();
@@ -326,6 +338,16 @@ impl Options {
         F: FnMut(crate::budget::BudgetReport) + 'static,
     {
         self.budget_report_cb = Some(Rc::new(std::cell::RefCell::new(cb)));
+        self
+    }
+
+    /// Registers a validator for explicit YAML tags.
+    ///
+    /// The validator runs once for each explicitly tagged scalar, sequence, or mapping. Returning
+    /// an error stops deserialization and reports the tag's source location.
+    #[must_use]
+    pub fn with_tag_validator(mut self, validator: TagValidator) -> Self {
+        self.tag_validator = Some(validator);
         self
     }
 
@@ -479,6 +501,7 @@ impl Default for Options {
             budget: Some(Budget::default()),
             budget_report: None,
             budget_report_cb: None,
+            tag_validator: None,
             emit_comments: true,
             duplicate_keys: DuplicateKeyPolicy::Error,
             merge_keys: MergeKeyPolicy::Merge,
@@ -511,6 +534,14 @@ impl std::fmt::Debug for Options {
             .field(
                 "budget_report_cb",
                 &if self.budget_report_cb.is_some() {
+                    "set"
+                } else {
+                    "none"
+                },
+            )
+            .field(
+                "tag_validator",
+                &if self.tag_validator.is_some() {
                     "set"
                 } else {
                     "none"
@@ -594,6 +625,7 @@ mod tests {
         assert!(opts.budget.is_some());
         assert!(opts.budget_report.is_none());
         assert!(opts.budget_report_cb.is_none());
+        assert!(opts.tag_validator.is_none());
         assert!(opts.emit_comments);
         assert!(matches!(opts.duplicate_keys, DuplicateKeyPolicy::Error));
         assert!(matches!(opts.merge_keys, MergeKeyPolicy::Merge));
@@ -638,6 +670,7 @@ mod tests {
         assert!(debug_str.contains("Options"));
         assert!(debug_str.contains("budget"));
         assert!(debug_str.contains("budget_report_cb: \"none\""));
+        assert!(debug_str.contains("tag_validator: \"none\""));
         assert!(debug_str.contains("emit_comments: true"));
 
         #[cfg(feature = "include")]
@@ -655,6 +688,13 @@ mod tests {
         let opts_with_cb = opts.with_budget_report(|_| {});
         let debug_str_cb = format!("{:?}", opts_with_cb);
         assert!(debug_str_cb.contains("budget_report_cb: \"set\""));
+
+        fn validate_tag(_tag: &granit_parser::Tag) -> Result<(), String> {
+            Ok(())
+        }
+        let debug_str_validator =
+            format!("{:?}", Options::default().with_tag_validator(validate_tag));
+        assert!(debug_str_validator.contains("tag_validator: \"set\""));
     }
 
     #[cfg(feature = "properties")]

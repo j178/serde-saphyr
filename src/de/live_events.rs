@@ -35,7 +35,7 @@ use crate::de_error::budget_error;
 use crate::include::create_parser_from_reader_input;
 use crate::include::{BaseParser, create_parser_from_str};
 use crate::location::location_from_span;
-use crate::options::BudgetReportCallback;
+use crate::options::{BudgetReportCallback, TagValidator};
 use crate::tags::SfTag;
 use granit_parser::{Event, Placement, ScalarStyle, ScanError, Span, StructureStyle};
 
@@ -198,6 +198,8 @@ pub(crate) struct LiveEvents<'a> {
     budget_report: Option<fn(&crate::budget::BudgetReport)>,
     /// Optional reporter (new API)
     budget_report_cb: Option<BudgetReportCallback>,
+    /// Optional policy for rejecting explicit YAML tags before deserialization.
+    tag_validator: Option<TagValidator>,
     /// Location of the last yielded event (for better error reporting).
     last_location: Location,
     /// Location of the last event actually consumed by `next`.
@@ -279,6 +281,7 @@ impl<'a> LiveEvents<'a> {
         let budget = options.budget.take();
         let budget_report = options.budget_report.take();
         let budget_report_cb = options.budget_report_cb.take();
+        let tag_validator = options.tag_validator;
         let alias_limits = options.alias_limits;
         let merge_keys = options.merge_keys;
         let pending_error = options.validate().err();
@@ -326,6 +329,7 @@ impl<'a> LiveEvents<'a> {
 
             budget_report,
             budget_report_cb,
+            tag_validator,
 
             last_location: Location::UNKNOWN,
             last_consumed_event_location: Location::UNKNOWN,
@@ -364,6 +368,7 @@ impl<'a> LiveEvents<'a> {
         let budget = options.budget.take();
         let budget_report = options.budget_report.take();
         let budget_report_cb = options.budget_report_cb.take();
+        let tag_validator = options.tag_validator;
         let alias_limits = options.alias_limits;
         let merge_keys = options.merge_keys;
         let pending_error = options.validate().err();
@@ -410,6 +415,7 @@ impl<'a> LiveEvents<'a> {
 
             budget_report,
             budget_report_cb,
+            tag_validator,
 
             last_location: Location::UNKNOWN,
             last_consumed_event_location: Location::UNKNOWN,
@@ -444,6 +450,27 @@ impl<'a> LiveEvents<'a> {
                 }
             }
         }
+    }
+
+    fn validate_tag(&self, event: &Event<'_>, span: &Span) -> Result<(), Error> {
+        let Some(validator) = self.tag_validator else {
+            return Ok(());
+        };
+        let Some(tag) = event.tag() else {
+            return Ok(());
+        };
+        let Err(message) = validator(tag) else {
+            return Ok(());
+        };
+
+        let tag_span = if let Some(start) = span.tag_start {
+            Span::empty(start)
+        } else {
+            *span
+        };
+        let location =
+            location_from_span(&tag_span).with_source_id(self.parser.current_source_id());
+        Err(Error::msg(message).with_location(location))
     }
 
     fn event_kind(ev: &Ev<'_>) -> Option<ConsumedEventKind> {
@@ -642,6 +669,8 @@ impl<'a> LiveEvents<'a> {
                     return Err(budget_error(breach).with_location(location));
                 }
             }
+
+            self.validate_tag(&raw, &span)?;
 
             match raw {
                 Event::Scalar(val, style, anchor_id, tag) => {

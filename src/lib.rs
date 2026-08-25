@@ -27,7 +27,7 @@ pub use self::ser::{
 pub use self::{
     de::{
         Budget, DuplicateKeyPolicy, Error, Error as DeserializeError, MergeKeyPolicy, Options,
-        budget, localizer, options,
+        TagValidator, budget, localizer, options,
     },
     de_error::{
         CroppedRegion, MessageFormatter, RenderOptions, SnippetMode, TransformReason,
