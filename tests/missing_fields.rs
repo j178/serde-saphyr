@@ -17,7 +17,7 @@ struct Root {
 #[track_caller]
 fn assert_has_snippet(rendered: &str) {
     assert!(
-        rendered.contains(" -->"),
+        rendered.contains("YAML parse error at line "),
         "expected snippet header, got: {rendered}"
     );
     assert!(

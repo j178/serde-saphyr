@@ -70,9 +70,9 @@ hash_map:
     let err = serde_saphyr::from_str_valid::<Cfg>(yaml).expect_err("must fail");
     let rendered = err.to_string();
 
-    // We should render a rustc-like snippet block.
+    // We should render a TOML-style snippet block.
     assert!(
-        rendered.contains(" -->"),
+        rendered.contains("YAML parse error at line "),
         "expected snippet header, got: {rendered}"
     );
     assert!(

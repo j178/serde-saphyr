@@ -4,6 +4,8 @@
 
 ### Changed
 
+- Switched native YAML error snippets to the compact `toml` crate style and removed the
+  `annotate-snippets` dependency.
 - Hardened serializer indentation handling: `indent_step` is now limited to `1..=64`, all
   serializer entry points validate it, and indentation arithmetic returns an error instead of
   overflowing. We do not consider this breaking because values outside this range does not look sane.

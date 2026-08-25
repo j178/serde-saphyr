@@ -20,7 +20,7 @@ fn unknown_field_error_has_location_and_renders_snippet() {
         "expected unknown-field error, got: {rendered}"
     );
     assert!(
-        rendered.contains(" -->"),
+        rendered.contains("YAML parse error at line 2, column 1"),
         "expected snippet header, got: {rendered}"
     );
     assert!(
@@ -48,7 +48,7 @@ fn plain_string_into_int_error_has_location_and_renders_snippet() {
         "expected integer parse/type error, got: {rendered}"
     );
     assert!(
-        rendered.contains(" -->"),
+        rendered.contains("YAML parse error at line 1, column 4"),
         "expected snippet header, got: {rendered}"
     );
     assert!(

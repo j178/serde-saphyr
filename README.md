@@ -717,7 +717,7 @@ Whole-document includes only support sources that contain a single YAML document
 
 ### Snippets
 
-To make debugging easier, **serde-saphyr** renders snippets of the YAML that caused an error (similar to how many compilers report errors). These snippets include the line where the error occurred along with some surrounding context. Any terminal control sequences that might be present in the YAML are stripped out. If not desired, snippets can be removed for a specific error using [`without_snippet`](https://docs.rs/serde-saphyr/latest/serde_saphyr/enum.Error.html#method.without_snippet), or disabled entirely via the `Options` configuration.
+To make debugging easier, **serde-saphyr** renders the YAML line that caused an error using the same compact style as the `toml` crate. Any terminal control sequences that might be present in the YAML are stripped out. If not desired, snippets can be removed for a specific error using [`without_snippet`](https://docs.rs/serde-saphyr/latest/serde_saphyr/enum.Error.html#method.without_snippet), or disabled entirely via the `Options` configuration.
 
 ### Garde and Validator integration
 
@@ -799,22 +799,15 @@ fn main() {
 A typical output with serde-saphyr native snippet rendering looks like:
 
 ```text
-error: line 3 column 23: invalid here, validation error: length is lower than 2 for `secondString`
- --> the value is used here:3:23
+YAML parse error at line 3, column 23
   |
-1 |
-2 |         firstString: &A "x"
 3 |         secondString: *A
-  |                       ^ invalid here, validation error: length is lower than 2 for `secondString`
-4 |  
-  |
+  |                       ^ the value is used here
+invalid here, validation error: length is lower than 2 for `secondString`
   | This value comes indirectly from the anchor at line 2 column 25:
   |
-1 | 
 2 |         firstString: &A "x"
   |                         ^ defined here
-3 |         secondString: *A
-4 |  
 ```
 
 The integration of garde is feature-gated and disabled by default. Use `serde-saphyr = { version = "1", features = ["garde"] }` (or `features = ["validator"]`) in `Cargo.toml` to enable it.

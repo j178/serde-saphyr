@@ -176,7 +176,7 @@ fn reader_root_include_site_snippet_uses_snapshot_start_line() {
         "unexpected diagnostic: {err_str}"
     );
     assert!(
-        err_str.contains("--> input:50:"),
+        err_str.contains("YAML source at line 50,") && err_str.contains(" in input"),
         "root include-site snippet should use absolute line 50: {err_str}"
     );
     assert!(
@@ -184,7 +184,7 @@ fn reader_root_include_site_snippet_uses_snapshot_start_line() {
         "unexpected diagnostic: {err_str}"
     );
     assert!(
-        err_str.contains("--> included.yaml:"),
+        err_str.contains(" in included.yaml"),
         "primary snippet should still point at the included source: {err_str}"
     );
 }

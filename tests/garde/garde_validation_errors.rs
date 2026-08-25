@@ -163,11 +163,11 @@ fn from_str_with_options_valid_runs_garde_validation() {
     let rendered = err.to_string();
 
     let expected = concat!(
-        "error: line 1 column 4: validation error: length is lower than 1 for `a`\n",
-        " --> (defined):1:4\n",
+        "YAML parse error at line 1, column 4 in (defined)\n",
         "  |\n",
         "1 | a: \"\"\n",
-        "  |    ^ validation error: length is lower than 1 for `a`",
+        "  |    ^\n",
+        "validation error: length is lower than 1 for `a`",
     );
     assert_eq!(rendered, expected);
 }
@@ -217,11 +217,11 @@ fn serde_rename() {
 
     // Location lookup should still find the YAML location of `myField`'s value.
     let expected = concat!(
-        "error: line 1 column 10: validation error: length is lower than 1 for `myField`\n",
-        " --> (defined):1:10\n",
+        "YAML parse error at line 1, column 10 in (defined)\n",
         "  |\n",
         "1 | myField: \"\"\n",
-        "  |          ^ validation error: length is lower than 1 for `myField`",
+        "  |          ^\n",
+        "validation error: length is lower than 1 for `myField`",
     );
     assert_eq!(rendered, expected);
 }
@@ -271,11 +271,11 @@ fn from_multiple_with_options_valid_returns_all_validation_errors() {
 
     let rendered = err.to_string();
     assert!(
-        rendered.contains("line 1 column 4"),
+        rendered.contains("line 1, column 4"),
         "expected first document error location, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 3 column 4"),
+        rendered.contains("line 3, column 4"),
         "expected second document error location, got: {rendered}"
     );
 }
@@ -293,7 +293,7 @@ fn from_slice_multiple_with_options_valid_validates_each_document() {
 
     let rendered = err.to_string();
     assert!(
-        rendered.contains("line 3 column 4"),
+        rendered.contains("line 3, column 4"),
         "expected validation error location in second document, got: {rendered}"
     );
     assert!(
@@ -323,7 +323,7 @@ fn validation_error_shows_referenced_and_defined_snippets_for_aliases() {
 
     // We want to see the primary (use-site) diagnostic.
     assert!(
-        rendered.contains(" --> <input>:34:4"),
+        rendered.contains("YAML parse error at line 34, column 4"),
         "expected use-site snippet header, got: {rendered}"
     );
     assert!(
@@ -365,7 +365,7 @@ fn validation_error_shows_longer_garde_path_for_nested_structures() {
 
     // Primary use-site snippet.
     assert!(
-        rendered.contains(" --> <input>:36:8"),
+        rendered.contains("YAML parse error at line 36, column 8"),
         "expected use-site snippet header, got: {rendered}"
     );
     assert!(
@@ -404,9 +404,8 @@ fn validation_error_shows_path_for_nested_map_entry() {
 
     // Ensure the failing garde path shows nested map keys and the leaf field.
     assert!(
-        rendered.contains(
-            "^ validation error: length is lower than 2 for `outer.group1.inner.itemA.v`"
-        ),
+        rendered
+            .contains("validation error: length is lower than 2 for `outer.group1.inner.itemA.v`"),
         "expected failing path `outer.group1.inner.itemA.v` in output, got: {rendered}"
     );
 }
@@ -421,7 +420,7 @@ fn from_multiple_with_options_valid_validates_each_document() {
 
     // The failure should be attributed to the second document.
     assert!(
-        rendered.contains("line 3 column 4"),
+        rendered.contains("line 3, column 4"),
         "expected validation error location in second document, got: {rendered}"
     );
     assert!(
@@ -455,7 +454,7 @@ fn reader_validation_root_snapshot_out_of_range_has_no_incorrect_snippet() {
         "expected validation message, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 9001 column 4"),
+        rendered.contains("line 9001, column 4"),
         "expected location, got: {rendered}"
     );
     assert!(
@@ -463,7 +462,7 @@ fn reader_validation_root_snapshot_out_of_range_has_no_incorrect_snippet() {
         "expected either a correct high-line snippet or no snippet, got: {rendered}"
     );
     assert!(
-        !rendered.contains("<input>:1:"),
+        !rendered.contains("YAML parse error at line 1,"),
         "expected no incorrect line-1 snippet rendering, got: {rendered}"
     );
 }
@@ -497,12 +496,8 @@ fn read_with_options_valid_validates_each_document_in_iterator() {
         "expected validation message, got: {rendered}"
     );
     assert!(
-        rendered.contains("line 3 column 4"),
+        rendered.contains("line 3, column 4"),
         "expected second-doc location, got: {rendered}"
-    );
-    assert!(
-        rendered.contains(":3:4"),
-        "expected reader snippet location, got: {rendered}"
     );
     assert!(
         rendered.contains("3 | a: \"\""),
@@ -668,7 +663,7 @@ fn validation_include_chain_built_from_recorded_sources() {
     let rendered = err.to_string();
 
     assert!(
-        rendered.contains("--> (defined):1:1"),
+        rendered.contains("YAML parse error at line 1, column 1 in (defined)"),
         "expected deepest included source snippet, got: {rendered}"
     );
     assert!(
@@ -676,11 +671,11 @@ fn validation_include_chain_built_from_recorded_sources() {
         "expected include-chain notes, got: {rendered}"
     );
     assert!(
-        rendered.contains("--> child.yaml:1:17"),
+        rendered.contains("YAML source at line 1, column 17 in child.yaml"),
         "expected intermediate include-site snippet, got: {rendered}"
     );
     assert!(
-        rendered.contains("--> <input>:1:13"),
+        rendered.contains("YAML source at line 1, column 13"),
         "expected root include-site snippet, got: {rendered}"
     );
 }
@@ -720,7 +715,7 @@ fn garde_multidoc_validation_in_included_file_renders_included_snippet() {
 
     let rendered = err.to_string();
     assert!(
-        rendered.contains("--> (defined):1:1"),
+        rendered.contains("YAML parse error at line 1, column 1 in (defined)"),
         "expected included file content as primary snippet, got: {rendered}"
     );
     assert!(
@@ -728,7 +723,7 @@ fn garde_multidoc_validation_in_included_file_renders_included_snippet() {
         "expected included content in snippet, got: {rendered}"
     );
     assert!(
-        rendered.contains("--> <input>:3:13"),
+        rendered.contains("YAML source at line 3, column 13"),
         "expected second document include-site snippet, got: {rendered}"
     );
 }
@@ -762,7 +757,7 @@ fn multidoc_validation_anchor_origin_renders_defined_here() {
 
     let rendered = err.to_string();
     assert!(
-        rendered.contains("--> <input>:5:4"),
+        rendered.contains("YAML parse error at line 5, column 4"),
         "expected alias use-site from second document, got: {rendered}"
     );
     assert!(

@@ -1,7 +1,7 @@
 use crate::Location;
 use crate::budget::BudgetBreach;
 use crate::de_snippet::{
-    fmt_snippet_window_offset_or_fallback, snippet_window_frame_prefix_offset,
+    SnippetKind, fmt_snippet_window_offset_or_fallback, snippet_window_frame_prefix_offset,
 };
 use crate::input_source::IncludeResolveError;
 use crate::localizer::{DEFAULT_ENGLISH_LOCALIZER, ExternalMessageSource, Localizer};
@@ -20,7 +20,6 @@ use crate::{
     localizer::ExternalMessage,
     path_map::{PathKey, PathMap, format_path_with_resolved_leaf},
 };
-use annotate_snippets::Level;
 use granit_parser::{ErrorKind, ScalarStyle, ScanError};
 use serde_core::de::{self};
 use std::borrow::Cow;
@@ -1019,7 +1018,7 @@ pub enum Error {
         location: Location,
     },
 
-    /// Wrap an error with the full input text, enabling rustc-like snippet rendering.
+    /// Wrap an error with the full input text, enabling TOML-style snippet rendering.
     WithSnippet {
         /// Cropped source windows used for snippet rendering.
         ///
@@ -1860,7 +1859,7 @@ fn fmt_error_rendered(
                 .with_offset(used_region.start_line);
                 ctx.fmt_or_fallback_with_label(
                     f,
-                    Level::ERROR,
+                    SnippetKind::Error,
                     l10n,
                     msg.as_ref(),
                     label.as_ref(),
@@ -1888,7 +1887,7 @@ fn fmt_error_rendered(
                     *crop_radius,
                 )
                 .with_offset(region.start_line);
-                ctx.fmt_or_fallback(f, Level::ERROR, l10n, msg.as_ref(), &location)?;
+                ctx.fmt_or_fallback(f, SnippetKind::Error, l10n, msg.as_ref(), &location)?;
 
                 for extra_region in regions {
                     if std::ptr::eq(extra_region, region) {
@@ -1902,7 +1901,13 @@ fn fmt_error_rendered(
                         *crop_radius,
                     )
                     .with_offset(extra_region.start_line);
-                    extra_ctx.fmt_or_fallback(f, Level::NOTE, l10n, "", &extra_region.location)?;
+                    extra_ctx.fmt_or_fallback(
+                        f,
+                        SnippetKind::Note,
+                        l10n,
+                        "",
+                        &extra_region.location,
+                    )?;
                 }
                 Ok(())
             }
@@ -1972,7 +1977,7 @@ fn fmt_validation_error_with_snippets_offset(
                         crop_radius,
                     )
                     .with_offset(region.start_line);
-                    ctx.fmt_or_fallback(f, Level::ERROR, l10n, &base_msg, &r)?;
+                    ctx.fmt_or_fallback(f, SnippetKind::Error, l10n, &base_msg, &r)?;
                 } else {
                     fmt_with_location(f, l10n, &base_msg, &r)?;
                 }
@@ -1987,7 +1992,7 @@ fn fmt_validation_error_with_snippets_offset(
                         crop_radius,
                     )
                     .with_offset(region.start_line);
-                    ctx.fmt_or_fallback(f, Level::ERROR, l10n, &base_msg, &d)?;
+                    ctx.fmt_or_fallback(f, SnippetKind::Error, l10n, &base_msg, &d)?;
                 } else {
                     fmt_with_location(f, l10n, &base_msg, &d)?;
                 }
@@ -2005,7 +2010,7 @@ fn fmt_validation_error_with_snippets_offset(
                     .with_offset(region.start_line);
                     ctx.fmt_or_fallback_with_label(
                         f,
-                        Level::ERROR,
+                        SnippetKind::Error,
                         l10n,
                         &invalid_here,
                         label.as_ref(),
@@ -2046,7 +2051,7 @@ fn fmt_validation_error_with_snippets_offset(
                 crop_radius,
             )
             .with_offset(extra_region.start_line);
-            extra_ctx.fmt_or_fallback(f, Level::NOTE, l10n, "", &extra_region.location)?;
+            extra_ctx.fmt_or_fallback(f, SnippetKind::Note, l10n, "", &extra_region.location)?;
         }
     }
     Ok(())
@@ -2106,7 +2111,7 @@ fn fmt_error_with_snippets_offset(
     .with_offset(region.start_line);
     ctx.fmt_or_fallback(
         f,
-        Level::ERROR,
+        SnippetKind::Error,
         formatter.localizer(),
         msg.as_ref(),
         &location,
@@ -2607,7 +2612,7 @@ mod tests {
             "expected original validation path, got: {rendered}"
         );
         assert!(
-            rendered.contains("line 1 column 1"),
+            rendered.contains("line 1, column 1"),
             "expected ancestor location, got: {rendered}"
         );
         assert!(

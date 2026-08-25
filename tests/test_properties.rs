@@ -456,7 +456,7 @@ fn first_closing_brace_ends_default_text() {
 }
 
 #[test]
-fn error_snippet_keeps_property_names_and_hides_resolved_values() {
+fn error_snippet_keeps_failing_property_name_and_hides_resolved_values() {
     let mut properties = HashMap::new();
     properties.insert("BAD".to_string(), "not-a-number".to_string());
     properties.insert("NEARBY".to_string(), "nearby-secret".to_string());
@@ -470,8 +470,8 @@ fn error_snippet_keeps_property_names_and_hides_resolved_values() {
     let err_str = err.to_string();
     assert!(err_str.contains("value: ${BAD}"), "unexpected: {err_str}");
     assert!(
-        err_str.contains("nearby: ${NEARBY}"),
-        "unexpected: {err_str}"
+        !err_str.contains("nearby: ${NEARBY}"),
+        "diagnostic included a non-error line: {err_str}"
     );
     assert!(
         !err_str.contains("not-a-number"),

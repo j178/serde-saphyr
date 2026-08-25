@@ -245,12 +245,12 @@ pub trait Localizer {
     ///
     /// Default:
     /// - If `loc == Location::UNKNOWN`: returns an empty string.
-    /// - Otherwise: returns `"line {line} column {column}"`.
+    /// - Otherwise: returns `"line {line}, column {column}"`.
     fn snippet_location_prefix(&self, loc: Location) -> String {
         if loc == Location::UNKNOWN {
             String::new()
         } else {
-            format!("line {} column {}", loc.line(), loc.column())
+            format!("line {}, column {}", loc.line(), loc.column())
         }
     }
 

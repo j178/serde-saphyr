@@ -14,32 +14,9 @@ fn error_renders_snippet_text_when_available() {
     let err = from_str::<String>(yaml).expect_err("unknown anchor should error");
     let rendered = err.to_string();
 
-    // Location/title prefix from snippet rendering.
-    assert!(
-        rendered.contains("<input>:1:1"),
-        "expected location prefix in snippet output, got:\n{rendered}"
-    );
-
-    // Original message must still be present.
-    assert!(
-        rendered.contains("unknown anchor"),
-        "expected original error message to be present, got:\n{rendered}"
-    );
-
-    // The snippet must include the offending YAML text.
-    assert!(
-        rendered.contains("*missing"),
-        "expected snippet to include original source line, got:\n{rendered}"
-    );
-
-    // Marker should be rustc-like caret (not a box-drawing underline).
-    assert!(
-        rendered.contains('^'),
-        "expected caret marker in snippet output, got:\n{rendered}"
-    );
-    assert!(
-        !rendered.contains('━'),
-        "expected no box-drawing underline marker in snippet output, got:\n{rendered}"
+    assert_eq!(
+        rendered,
+        "YAML parse error at line 1, column 1\n  |\n1 | *missing\n  | ^\nalias references unknown anchor"
     );
 }
 
@@ -78,7 +55,7 @@ fn example_render_with_snippet_is_covered_by_tests() {
 
     // We expect snippet rendering (Options default with_snippet=true) and inclusion of source text.
     assert!(
-        rendered.contains("<input>:")
+        rendered.contains("YAML parse error at line ")
             && rendered.contains("base_scalar")
             && rendered.contains("x123"),
         "expected snippet output to include location and source text, got:\n{rendered}"
@@ -100,7 +77,7 @@ fn example_render_with_snippet_is_covered_by_tests_2() {
 
     // We expect snippet rendering (Options default with_snippet=true) and inclusion of source text.
     assert!(
-        rendered.contains("<input>:")
+        rendered.contains("YAML parse error at line ")
             && rendered.contains("base_scalar")
             && rendered.contains("x123"),
         "expected snippet output to include location and source text, got:\n{rendered}"
@@ -108,9 +85,7 @@ fn example_render_with_snippet_is_covered_by_tests_2() {
 }
 
 #[test]
-fn snippet_includes_two_lines_before_and_one_after_when_available() {
-    // Error is on line 2; snippet should include line 1 (one of the two "before" lines)
-    // and line 3 (the "after" line).
+fn snippet_uses_toml_style_with_only_the_error_line() {
     let yaml = "ok: 1\nbad: *missing\nnext: 2\n";
 
     #[derive(Debug, Deserialize)]
@@ -125,20 +100,20 @@ fn snippet_includes_two_lines_before_and_one_after_when_available() {
     let rendered = err.to_string();
 
     assert!(
-        rendered.contains("<input>:2:"),
+        rendered.contains("YAML parse error at line 2, column "),
         "expected location to point at line 2, got:\n{rendered}"
     );
     assert!(
-        rendered.contains("ok: 1"),
-        "expected snippet to include context line before error, got:\n{rendered}"
+        !rendered.contains("ok: 1"),
+        "expected snippet to omit the line before the error, got:\n{rendered}"
     );
     assert!(
         rendered.contains("bad: *missing"),
         "expected snippet to include error line, got:\n{rendered}"
     );
     assert!(
-        rendered.contains("next: 2"),
-        "expected snippet to include context line after error, got:\n{rendered}"
+        !rendered.contains("next: 2"),
+        "expected snippet to omit the line after the error, got:\n{rendered}"
     );
 }
 
@@ -181,23 +156,8 @@ fn snippet_crops_very_long_lines_around_error_column() {
         "expected cropped snippet to include ellipsis markers, got:\n{rendered}"
     );
 
-    // The snippet window should include the surrounding context lines and apply the same
-    // horizontal crop window to all of them (so they remain vertically aligned).
-    // Assert that we can see cropped fragments from:
-    // - the line before the error (before_2)
-    // - the first two lines after the error (after_1, after_2)
-    assert!(
-        rendered.contains("6789ABC"),
-        "expected snippet to include a cropped fragment from the line before the error, got:\n{rendered}"
-    );
-    assert!(
-        rendered.contains("6789abc"),
-        "expected snippet to include a cropped fragment from the first line after the error, got:\n{rendered}"
-    );
-    assert!(
-        rendered.contains("_++_") || rendered.contains("*&^") || rendered.contains("%$#"),
-        "expected snippet to include a cropped fragment from the second line after the error, got:\n{rendered}"
-    );
+    // TOML-style diagnostics show only the offending line, while retaining horizontal
+    // cropping around its error column.
     assert!(
         !rendered.contains("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"),
         "expected cropped snippet to omit the full long 'before' string, got:\n{rendered}"
@@ -331,11 +291,11 @@ fn alias_error_in_include_uses_source_name_for_dual_snippet_header() {
     let rendered = err.to_string();
 
     assert!(
-        rendered.contains("--> child.yaml:2:7"),
+        rendered.contains("YAML parse error at line 2, column 7 in child.yaml"),
         "expected included source name in primary dual-location header, got:\n{rendered}"
     );
     assert!(
-        !rendered.contains("--> the value is used here:"),
+        !rendered.contains("in the value is used here"),
         "dual-location label must not replace the source name:\n{rendered}"
     );
     assert!(

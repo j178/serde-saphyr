@@ -1,11 +1,13 @@
 use std::fmt;
 
-use annotate_snippets::{
-    AnnotationKind, Level, Renderer, Snippet as AnnotateSnippet, renderer::DecorStyle,
-};
-
 use crate::Location;
 use crate::localizer::Localizer;
+
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum SnippetKind {
+    Error,
+    Note,
+}
 
 /// Borrowed YAML source information used for snippet rendering.
 ///
@@ -35,21 +37,11 @@ pub(crate) enum LineMapping {
 
 struct SnippetWindowRows<'a> {
     relative_row: usize,
-    total_lines: usize,
     window_start_row: usize,
-    window_end_row: usize,
     window_start_absolute_row: usize,
     window_start: usize,
     window_text: &'a str,
     line_starts: Vec<usize>,
-}
-
-impl SnippetWindowRows<'_> {
-    fn max_display_row(&self) -> usize {
-        self.window_start_absolute_row
-            .saturating_add(self.window_end_row)
-            .saturating_sub(self.window_start_row)
-    }
 }
 
 struct SnippetRenderWindow<'a> {
@@ -116,9 +108,7 @@ fn resolve_window_rows<'a>(
 
     Ok(SnippetWindowRows {
         relative_row,
-        total_lines,
         window_start_row,
-        window_end_row,
         window_start_absolute_row,
         window_start,
         window_text,
@@ -274,7 +264,7 @@ mod tests {
         fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
             Snippet::new(self.text, "<test>", 8).fmt_or_fallback(
                 f,
-                Level::ERROR,
+                SnippetKind::Error,
                 &DefaultEnglishLocalizer,
                 self.msg,
                 &self.location,
@@ -640,18 +630,18 @@ impl<'a> Snippet<'a> {
     pub(crate) fn fmt_or_fallback(
         self,
         f: &mut fmt::Formatter<'_>,
-        level: Level,
+        kind: SnippetKind,
         l10n: &dyn Localizer,
         msg: &str,
         location: &Location,
     ) -> fmt::Result {
-        self.fmt_or_fallback_with_label(f, level, l10n, msg, msg, location)
+        self.fmt_or_fallback_with_label(f, kind, l10n, msg, msg, location)
     }
 
     pub(crate) fn fmt_or_fallback_with_label(
         self,
         f: &mut fmt::Formatter<'_>,
-        level: Level,
+        kind: SnippetKind,
         l10n: &dyn Localizer,
         msg: &str,
         label: &str,
@@ -665,11 +655,8 @@ impl<'a> Snippet<'a> {
             return fmt_with_location(f, l10n, msg, location);
         };
 
-        // Horizontal cropping (by character columns) for very long lines.
-        // We crop lines in the vertical window to the same column window around the error,
-        // so context lines remain aligned where possible.
-        // Very short context lines that would otherwise crop to empty are left intact to
-        // preserve useful context.
+        // Reuse the shared horizontal crop operation so long-line limits, sanitization, and
+        // annotation-offset rebasing stay consistent with stored snippet windows.
         let (window_text, local_start, local_end) = crop_window_text(
             window.rows.window_text,
             window.rows.window_start_row,
@@ -681,24 +668,30 @@ impl<'a> Snippet<'a> {
         );
 
         let loc_prefix = l10n.snippet_location_prefix(*location);
+        let title = match kind {
+            SnippetKind::Error => "YAML parse error",
+            SnippetKind::Note => "YAML source",
+        };
+        write!(f, "{title} at {loc_prefix}")?;
+        if self.source.path != "<input>" {
+            write!(f, " in {}", self.source.path)?;
+        }
+        writeln!(f)?;
 
-        let report = &[level.primary_title(format!("{loc_prefix}: {msg}")).element(
-            AnnotateSnippet::source(&window_text)
-                .line_start(window.rows.window_start_absolute_row)
-                .path(self.source.path)
-                .fold(false)
-                .annotation(
-                    AnnotationKind::Primary
-                        .span(local_start..local_end)
-                        .label(label),
-                ),
-        )];
-
-        // Prefer rustc-like caret markers and avoid ANSI colors in `Display` output.
-        // This keeps error strings stable (e.g. for tests) and avoids emitting escape
-        // sequences when the output is not a TTY.
-        let renderer = Renderer::plain().decor_style(DecorStyle::Ascii);
-        write!(f, "{}", renderer.render(report))
+        let label = if label == msg { "" } else { label };
+        fmt_toml_style_snippet_line(
+            f,
+            location.line as usize,
+            &window_text,
+            local_start,
+            local_end,
+            label,
+        )?;
+        if msg.is_empty() {
+            Ok(())
+        } else {
+            write!(f, "\n{msg}")
+        }
     }
 }
 
@@ -733,14 +726,61 @@ pub(crate) fn snippet_window_frame_prefix_offset(
         return None;
     }
 
-    let rows = resolve_window_rows(text, location, LineMapping::Offset { start_line }).ok()?;
+    resolve_window_rows(text, location, LineMapping::Offset { start_line }).ok()?;
     Some(snippet_window_frame_prefix(
-        rows.max_display_row().to_string().len(),
+        (location.line as usize).to_string().len(),
     ))
 }
 
 fn snippet_window_frame_prefix(gutter_width: usize) -> String {
     format!("{:>gutter_width$} |", "")
+}
+
+fn fmt_toml_style_snippet_line(
+    f: &mut fmt::Formatter<'_>,
+    display_row: usize,
+    window_text: &str,
+    local_start: usize,
+    local_end: usize,
+    label: &str,
+) -> fmt::Result {
+    let line_start = window_text[..local_start]
+        .rfind('\n')
+        .map_or(0, |index| index + 1);
+    let line_end = window_text[local_start..]
+        .find('\n')
+        .map_or(window_text.len(), |index| local_start + index);
+    let line = &window_text[line_start..line_end];
+
+    let gutter_width = display_row.to_string().len();
+    let empty_gutter = snippet_window_frame_prefix(gutter_width);
+    writeln!(f, "{empty_gutter}")?;
+    writeln!(f, "{display_row:>gutter_width$} | {line}")?;
+    write!(f, "{empty_gutter} ")?;
+
+    // Preserve tabs in the caret padding so the marker stays aligned in terminals that
+    // expand source-line tabs. Other characters occupy one parser column.
+    for ch in window_text[line_start..local_start].chars() {
+        if ch == '\t' {
+            write!(f, "\t")?;
+        } else {
+            write!(f, " ")?;
+        }
+    }
+
+    let highlight_end = local_end.min(line_end).max(local_start);
+    let highlight_width = window_text[local_start..highlight_end]
+        .chars()
+        .count()
+        .max(1);
+    for _ in 0..highlight_width {
+        write!(f, "^")?;
+    }
+    if !label.is_empty() {
+        write!(f, " {label}")?;
+    }
+
+    Ok(())
 }
 
 fn fmt_snippet_window_with_mapping_or_fallback(
@@ -760,7 +800,7 @@ fn fmt_snippet_window_with_mapping_or_fallback(
         return Ok(());
     };
 
-    let (window_text, local_start, _local_end) = crop_window_text(
+    let (window_text, local_start, local_end) = crop_window_text(
         window.rows.window_text,
         window.rows.window_start_row,
         window.rows.relative_row,
@@ -770,76 +810,14 @@ fn fmt_snippet_window_with_mapping_or_fallback(
         window.local_end,
     );
 
-    let gutter_width = window.rows.max_display_row().to_string().len();
-    let empty_gutter = snippet_window_frame_prefix(gutter_width);
-    writeln!(f, "{empty_gutter}")?;
-
-    let mut cur_row = window.rows.window_start_row;
-    for line in window_text.split_inclusive('\n') {
-        let mut line = line;
-        if let Some(stripped) = line.strip_suffix('\n') {
-            line = stripped;
-        }
-        if let Some(stripped) = line.strip_suffix('\r') {
-            line = stripped;
-        }
-
-        let display_row = window
-            .rows
-            .window_start_absolute_row
-            .saturating_add(cur_row)
-            .saturating_sub(window.rows.window_start_row);
-        writeln!(f, "{display_row:>gutter_width$} | {line}")?;
-
-        if cur_row == window.rows.relative_row {
-            let line_byte_start = window_text[..local_start].rfind('\n').map_or(0, |i| i + 1);
-            let caret_chars = window_text[line_byte_start..local_start].chars().count();
-            if msg.is_empty() {
-                writeln!(f, "{empty_gutter} {space:>caret_chars$}^", space = "")?;
-            } else {
-                writeln!(
-                    f,
-                    "{empty_gutter} {space:>caret_chars$}^ {msg}",
-                    space = "",
-                    msg = msg
-                )?;
-            }
-        }
-
-        cur_row += 1;
-        if cur_row > window.rows.window_end_row {
-            break;
-        }
-    }
-
-    if window.rows.window_end_row == window.rows.total_lines
-        && window_text.ends_with('\n')
-        && cur_row <= window.rows.window_end_row
-    {
-        let display_row = window
-            .rows
-            .window_start_absolute_row
-            .saturating_add(cur_row)
-            .saturating_sub(window.rows.window_start_row);
-        writeln!(f, "{display_row:>gutter_width$} |")?;
-
-        if cur_row == window.rows.relative_row {
-            let line_byte_start = window_text[..local_start].rfind('\n').map_or(0, |i| i + 1);
-            let caret_chars = window_text[line_byte_start..local_start].chars().count();
-            if msg.is_empty() {
-                writeln!(f, "{empty_gutter} {space:>caret_chars$}^", space = "")?;
-            } else {
-                writeln!(
-                    f,
-                    "{empty_gutter} {space:>caret_chars$}^ {msg}",
-                    space = "",
-                    msg = msg
-                )?;
-            }
-        }
-    }
-
-    writeln!(f, "{empty_gutter}")
+    fmt_toml_style_snippet_line(
+        f,
+        location.line as usize,
+        &window_text,
+        local_start,
+        local_end,
+        msg,
+    )
 }
 
 /// Print a message optionally suffixed with a localized location suffix.

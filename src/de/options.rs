@@ -249,14 +249,14 @@ pub struct Options {
     pub reject_non_finite_typeless_float: bool,
 
     /// If true (default), public APIs that have access to the original YAML input
-    /// will wrap returned errors with a snippet wrapper, enabling rustc-like snippet
+    /// will wrap returned errors with a snippet wrapper, enabling TOML-style snippet
     /// rendering when a location is available.
     pub with_snippet: bool,
 
     /// Horizontal crop radius (in character columns) when rendering snippet diagnostics.
     ///
-    /// The renderer crops all displayed lines (including the context lines) to the same
-    /// column window around the reported error column, so they stay vertically aligned.
+    /// The renderer crops the displayed error line to a column window around the reported
+    /// error column.
     ///
     /// If set to `0`, snippet wrapping is disabled (the original, unwrapped error is returned).
     pub crop_radius: usize,

@@ -227,7 +227,7 @@ fn error_with_snippet_renders_diagnostic_and_preserves_message() {
         "rendered output must include the original message.\nrendered: {rendered}"
     );
     assert!(
-        rendered.contains("<input>:1:1"),
+        rendered.contains("YAML parse error at line 1, column 1"),
         "rendered output should include origin and coordinates.\nrendered: {rendered}"
     );
 }
@@ -239,7 +239,7 @@ fn with_snippet_enabled_by_default_in_from_str() {
     let rendered = err.to_string();
 
     assert!(
-        rendered.contains("<input>:1:1"),
+        rendered.contains("YAML parse error at line 1, column 1"),
         "default error rendering should include snippet origin/coordinates.\nrendered: {rendered}"
     );
 }
@@ -255,7 +255,7 @@ fn with_snippet_can_be_disabled_in_options() {
     let msg = err.to_string();
 
     assert!(
-        !msg.contains("<input>:"),
+        !msg.contains("YAML parse error"),
         "snippet rendering should be disabled when Options::with_snippet is false.\nmsg: {msg}"
     );
     assert!(
@@ -276,7 +276,7 @@ fn crop_radius_zero_disables_snippet_wrapping() {
     let msg = err.to_string();
 
     assert!(
-        !msg.contains("<input>:"),
+        !msg.contains("YAML parse error"),
         "snippet rendering should be disabled when Options::crop_radius is 0.\nmsg: {msg}"
     );
     assert!(
@@ -313,7 +313,7 @@ fn with_snippet_only_contains_lines_near_error() {
             // The error stores only a cropped source window; snippet formatting is deferred.
             let rendered = err.to_string();
             assert!(
-                rendered.contains("<input>"),
+                rendered.contains("YAML parse error at line 103, column 6"),
                 "expected snippet output header, got: {rendered}"
             );
 
@@ -345,7 +345,7 @@ fn with_snippet_enabled_for_from_slice_with_options() {
     let rendered = err.to_string();
 
     assert!(
-        rendered.contains("<input>:1:1"),
+        rendered.contains("YAML parse error at line 1, column 1"),
         "from_slice_with_options should include snippet origin/coordinates by default.\nrendered: {rendered}"
     );
 }
@@ -372,7 +372,7 @@ fn render_with_custom_message_formatter_affects_output() {
         "expected custom message in rendered output.\nrendered: {custom}"
     );
     assert!(
-        custom.contains("<input>"),
+        custom.contains("YAML parse error at line 1, column 1"),
         "expected snippet output to still be present.\nrendered: {custom}"
     );
 }
