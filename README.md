@@ -1,4 +1,10 @@
-# serde-saphyr
+# prek-serde-saphyr
+
+> [!IMPORTANT]
+> This repository is a fork of [serde-saphyr](https://github.com/bourumir-wyngs/serde-saphyr)
+> maintained for use by [prek](https://github.com/j178/prek). The Cargo package is named
+> `prek-serde-saphyr`, while its library target remains `serde_saphyr` for source compatibility.
+> For general use, prefer the upstream project.
 
 [![unsafe forbidden](https://img.shields.io/badge/unsafe-forbidden-success.svg)](https://github.com/rust-secure-code/safety-dance/)
 [![Miri](https://github.com/bourumir-wyngs/serde-saphyr/actions/workflows/miri.yml/badge.svg)](https://github.com/bourumir-wyngs/serde-saphyr/actions/workflows/miri.yml)

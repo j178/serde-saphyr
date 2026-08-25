@@ -1,16 +1,19 @@
 [package]
-name = "serde-saphyr"
+name = "prek-serde-saphyr"
 version = "1.2.0"
 edition = "2024"
 rust-version = "1.89"
 license = "MIT OR Apache-2.0"
 description = "YAML (de)serializer for Serde, emphasizing panic-free parsing, fast builds and good error reporting. Supports properties, comments, include"
 documentation = "https://docs.rs/serde-saphyr/latest/serde-saphyr/"
-repository = "https://github.com/bourumir-wyngs/serde-saphyr"
+repository = "https://github.com/j178/serde-saphyr"
 readme = "README.md"
 categories = ["encoding", "parser-implementations", "config", "command-line-utilities"]
 keywords = ["yaml", "serde", "config", "ros", "wasm"]
 exclude = ["Cargo.lock", ".github/**", ".idea/**"]
+
+[lib]
+name = "serde_saphyr"
 
 [dependencies]
 granit-parser = { version = ">= 1.1, < 2", optional = true, features = ["std"] }
@@ -104,6 +107,7 @@ status = "actively developed"
 
 [[bin]]
 name = "serde-saphyr"
+path = "src/main.rs"
 required-features = ["serialize", "deserialize", "include", "include_fs"]
 
 [[example]]
